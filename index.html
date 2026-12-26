@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="NL Eigen Risico Break-Even — Dutch Basisverzekering deductible (€385 mandatory vs up to €885 voluntary) premium discount break-even calculator.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="NL Eigen Risico Break-Even">
+  <meta property="og:description" content="Calculate the exact care-cost break-even point for raising your Dutch health insurance eigen risico from €385 up to €885.">
+  <title>NL Eigen Risico Break-Even</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">NL Eigen Risico Break-Even</strong>
+          <span class="region-badge" data-text="regionBadge">NL Only</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="card hero-card" aria-live="polite">
+      <div class="hero-head">
+        <span class="label" data-text="heroLabel">Break-even qualifying care</span>
+        <span id="statusPill" class="status-pill" data-status="save">Voluntary saves</span>
+      </div>
+      <div class="hero-metric">
+        <output id="breakEvenValue" dir="ltr">€601</output>
+        <span id="expectedOutcome" class="sub-metric"></span>
+      </div>
+      <div class="hero-foot">
+        <span id="upsideSummary" class="muted num"></span>
+        <strong id="downsideSummary" class="muted num"></strong>
+      </div>
+      <div class="scenario-pills" role="group" aria-label="Care scenario">
+        <span class="scenario-label" data-text="scenarioLabel">Care scenario</span>
+        <div class="pill-row">
+          <button type="button" class="pill-sm" data-care="0" data-text="scen0">€0 Healthy</button>
+          <button type="button" class="pill-sm" data-care="250" data-text="scen250">€250 Minor</button>
+          <button type="button" class="pill-sm" data-care="600" data-text="scen600">€600 Mid</button>
+          <button type="button" class="pill-sm" data-care="950" data-text="scen950">€950 Max</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card controls-card">
+      <div class="field">
+        <span class="label" data-text="tierLabel">Voluntary extra deductible (+ above €385 mandatory)</span>
+        <div class="tier-grid" role="group">
+          <button type="button" class="seg-btn" data-tier="100">
+            <strong>+€100</strong>
+            <small data-tier-total="485">Total €485</small>
+          </button>
+          <button type="button" class="seg-btn" data-tier="200">
+            <strong>+€200</strong>
+            <small data-tier-total="585">Total €585</small>
+          </button>
+          <button type="button" class="seg-btn" data-tier="300">
+            <strong>+€300</strong>
+            <small data-tier-total="685">Total €685</small>
+          </button>
+          <button type="button" class="seg-btn" data-tier="400">
+            <strong>+€400</strong>
+            <small data-tier-total="785">Total €785</small>
+          </button>
+          <button type="button" class="seg-btn" data-tier="500">
+            <strong>+€500</strong>
+            <small data-tier-total="885">Total €885</small>
+          </button>
+        </div>
+      </div>
+
+      <div class="num-grid">
+        <div class="field">
+          <label for="discount" class="label" data-text="discountLabel">Monthly premium discount (€/mo)</label>
+          <div class="stepper">
+            <button id="discountDown" type="button" aria-label="-1">−1</button>
+            <input id="discount" type="number" inputmode="decimal" min="0" max="60" step="0.5" value="18">
+            <button id="discountUp" type="button" aria-label="+1">+1</button>
+          </div>
+          <input id="discountRange" type="range" min="0" max="35" step="0.5" value="18" aria-label="Monthly discount slider">
+          <small id="discountAnnual" class="muted num"></small>
+        </div>
+
+        <div class="field">
+          <label for="care" class="label" data-text="careLabel">Expected qualifying care (€/yr)</label>
+          <div class="stepper">
+            <button id="careDown" type="button" aria-label="-50">−50</button>
+            <input id="care" type="number" inputmode="numeric" min="0" max="2500" step="10" value="250">
+            <button id="careUp" type="button" aria-label="+50">+50</button>
+          </div>
+          <input id="careRange" type="range" min="0" max="1100" step="10" value="250" aria-label="Expected care slider">
+          <small class="muted" data-text="careNote">Excludes GP (huisarts), maternity &amp; district nursing</small>
+        </div>
+      </div>
+    </section>
+
+    <section class="card chart-card">
+      <div class="chart-head">
+        <h2 class="chart-title" data-text="chartTitle">Net Difference vs €385 Baseline (€0–€1,100 care)</h2>
+        <div class="legend" dir="ltr">
+          <span class="leg-item"><i class="swatch swatch-save"></i><span data-text="legendSave">Saves money</span></span>
+          <span class="leg-item"><i class="swatch swatch-loss"></i><span data-text="legendLoss">Costs more</span></span>
+          <span class="leg-item"><i class="swatch swatch-be"></i><span data-text="legendBreakEven">Break-even</span></span>
+        </div>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="breakEvenSvg" viewBox="0 0 640 246" role="img" aria-label="Eigen risico break-even chart"></svg>
+      </div>
+
+      <div class="inspect-bar">
+        <label for="inspectCare" class="label" data-text="inspectLabel">Inspect care cost</label>
+        <strong id="inspectVal" class="num" dir="ltr">€600</strong>
+      </div>
+      <input id="inspectCare" type="range" min="0" max="1100" step="5" value="600">
+
+      <div class="breakdown-grid">
+        <div class="bd-cell">
+          <span data-text="bdCare">Qualifying care</span>
+          <strong id="bdCare" class="num" dir="ltr">€0</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdBaseline">€385 deductible</span>
+          <strong id="bdBaseline" class="num" dir="ltr">€0</strong>
+        </div>
+        <div class="bd-cell">
+          <span id="bdVoluntaryLabel">€885 net cost</span>
+          <strong id="bdVoluntary" class="num" dir="ltr">€0</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdNet">Net savings</span>
+          <strong id="bdNet" class="num accent-text" dir="ltr">€0</strong>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button id="copySummary" type="button" class="btn-secondary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span data-text="copySummary">Copy summary</span>
+        </button>
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+      </div>
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <button id="share" type="button" class="share-top-btn">
+      <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>
+      <span data-text="share">Share this calculator</span>
+    </button>
+
+    <section class="help-section">
+      <h3 data-text="howTitle">How Eigen Risico Break-Even Works</h3>
+      <p><strong data-text="howBold1"></strong> <span data-text="howBody1"></span></p>
+      <p><strong data-text="howBold2"></strong> <span data-text="howBody2"></span></p>
+      <p><strong data-text="howBold3"></strong> <span data-text="howBody3"></span></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="nl-eigen-risico.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=nl-eigen-risico&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+</body>
+</html>

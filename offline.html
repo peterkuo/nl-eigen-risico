@@ -1,0 +1,1659 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="NL Eigen Risico Break-Even — Dutch Basisverzekering deductible (€385 mandatory vs up to €885 voluntary) premium discount break-even calculator.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="NL Eigen Risico Break-Even">
+  <meta property="og:description" content="Calculate the exact care-cost break-even point for raising your Dutch health insurance eigen risico from €385 up to €885.">
+  <title>NL Eigen Risico Break-Even</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --ink: #1e2a2e;
+  --muted: #576468;
+  --accent: #1d5c63;
+  --accent-soft: #e4eff0;
+  --warn: #9a5b13;
+  --warn-soft: #fbf2e1;
+  --danger: #a63429;
+  --danger-soft: #faeae8;
+  --line: #dfe2dd;
+  --soft: #ebeae2;
+  --radius: 14px;
+  --tap-min: 44px;
+  font: 100%/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+* { box-sizing: border-box }
+
+/* Keep the backdrop full-bleed and the header below the upper blur. */
+:root { --top-gap: 40px }
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(40px, 6svh, 72px) }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 28px }
+}
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) max(14px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+}
+
+main {
+  width: min(100%, 48rem);
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.title-row strong {
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.region-badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+
+.ver-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  user-select: text;
+}
+
+.beta-tag { color: var(--muted); font-weight: 500 }
+.byline { color: var(--muted); opacity: 0.85 }
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+button, select, input[type="number"], #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  font: inherit;
+  border: 0;
+  border-radius: 11px;
+  background: var(--soft);
+  color: inherit;
+  padding: 8px 10px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: none;
+  white-space: nowrap;
+  font-size: 0.94rem;
+}
+
+button:active { filter: brightness(0.92) }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.hero-card { gap: 10px }
+
+.hero-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.status-pill {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.status-pill[data-status="even"] { background: var(--warn-soft); color: var(--warn) }
+.status-pill[data-status="loss"] { background: var(--danger-soft); color: var(--danger) }
+
+.hero-metric {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+#breakEvenValue {
+  font-size: clamp(2rem, 7vw, 2.9rem);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.sub-metric {
+  font-size: 0.94rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.hero-foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 0.88rem;
+}
+
+.num { font-variant-numeric: tabular-nums }
+.muted { color: var(--muted); font-size: 0.84rem }
+.accent-text { color: var(--accent) }
+.danger-text { color: var(--danger) }
+
+.scenario-pills {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.scenario-label {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.pill-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.pill-sm {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 10px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.pill-sm[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.tier-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.seg-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px 4px;
+  min-height: 52px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  text-align: center;
+}
+
+.seg-btn strong {
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.seg-btn small {
+  font-size: 0.72rem;
+  color: var(--muted);
+  line-height: 1.2;
+}
+
+.seg-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.seg-btn[aria-pressed="true"] small {
+  color: #e4eff0;
+}
+
+.num-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.stepper {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.stepper button {
+  min-width: 48px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  background: var(--soft);
+}
+
+.stepper input[type="number"] {
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  cursor: text;
+}
+
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
+  min-height: 36px;
+}
+
+.chart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.chart-title {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 700;
+}
+
+.legend {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.leg-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+.swatch-save { background: #1d5c6333; border: 1px solid #1d5c63 }
+.swatch-loss { background: #a6342929; border: 1px solid #a63429 }
+.swatch-be { border-radius: 999px; background: #e08a3c }
+
+.svg-wrap {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+#breakEvenSvg {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.inspect-bar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.breakdown-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.bd-cell {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: grid;
+  gap: 2px;
+}
+
+.bd-cell span {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.bd-cell strong {
+  font-size: 0.92rem;
+}
+
+.action-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.btn-secondary {
+  flex: 1 1 12rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 600;
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  padding: 8px 14px;
+}
+
+.btn-ico {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+.disclaimer {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+@media (max-width: 600px) {
+  .tier-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+  .num-grid { grid-template-columns: 1fr }
+  .breakdown-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}
+
+/* Help dialog & template update/history/footer rules */
+dialog {
+  color: inherit;
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: #1e2a2e4d }
+dialog form { display: flex; align-items: center; justify-content: space-between; gap: 10px }
+h2 { margin: 0 }
+h3 { margin: 1rem 0 .25rem; font-size: 1rem }
+p { margin-top: .25rem }
+
+.share-top-btn {
+  margin-top: 12px;
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 600;
+  background: var(--accent);
+  color: #fff;
+}
+
+.help-section {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+#offline { display: block; margin-top: 1rem; text-align: center; text-decoration: none }
+footer { border-top: 1px solid #d3d3c9; margin-top: 1.5rem; padding-top: 1rem; font-size: .92rem }
+.footer-links { display: flex; flex-direction: column; align-items: flex-start; gap: .25rem }
+.footer-links a { min-height: 44px; display: inline-flex; align-items: center }
+footer a, summary { color: var(--accent); cursor: pointer }
+pre { white-space: pre-wrap; overflow-wrap: anywhere }
+
+#update[hidden] { display: none }
+#update { max-width: 100%; padding: 8px 12px; border-radius: 10px; background: var(--soft); overflow-wrap: anywhere; margin-top: 12px }
+#update:disabled { opacity: .6 }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: .94rem }
+#offline { overflow-wrap: anywhere }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line, #d3d3c9); overflow-wrap: anywhere }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer }
+#versions[open] { padding-bottom: 10px }
+#versions p { margin: 6px 0 12px; font-size: .94rem; line-height: 1.5 }
+.current-version { font-weight: 600 }
+#pastVersions { list-style: none; padding: 0; margin: 0 }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line, #d3d3c9); flex-wrap: wrap }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums }
+#pastVersions time { display: block; font-weight: 400; font-size: .85rem; color: var(--muted) }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: var(--soft); text-decoration: none; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100% }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer }
+#versions [hidden] { display: none }
+#versions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px }
+#pastVersions a:active { opacity: .72 }
+
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: .92rem;
+  max-width: min(92vw, 26rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  box-shadow: 0 6px 20px #0003;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .18s ease;
+}
+#toast:popover-open, #toast.show { opacity: 1 }
+#toast.has-action { pointer-events: auto }
+#undoBtn[hidden] { display: none }
+#undoBtn {
+  min-width: auto;
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">NL Eigen Risico Break-Even</strong>
+          <span class="region-badge" data-text="regionBadge">NL Only</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="card hero-card" aria-live="polite">
+      <div class="hero-head">
+        <span class="label" data-text="heroLabel">Break-even qualifying care</span>
+        <span id="statusPill" class="status-pill" data-status="save">Voluntary saves</span>
+      </div>
+      <div class="hero-metric">
+        <output id="breakEvenValue" dir="ltr">€601</output>
+        <span id="expectedOutcome" class="sub-metric"></span>
+      </div>
+      <div class="hero-foot">
+        <span id="upsideSummary" class="muted num"></span>
+        <strong id="downsideSummary" class="muted num"></strong>
+      </div>
+      <div class="scenario-pills" role="group" aria-label="Care scenario">
+        <span class="scenario-label" data-text="scenarioLabel">Care scenario</span>
+        <div class="pill-row">
+          <button type="button" class="pill-sm" data-care="0" data-text="scen0">€0 Healthy</button>
+          <button type="button" class="pill-sm" data-care="250" data-text="scen250">€250 Minor</button>
+          <button type="button" class="pill-sm" data-care="600" data-text="scen600">€600 Mid</button>
+          <button type="button" class="pill-sm" data-care="950" data-text="scen950">€950 Max</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card controls-card">
+      <div class="field">
+        <span class="label" data-text="tierLabel">Voluntary extra deductible (+ above €385 mandatory)</span>
+        <div class="tier-grid" role="group">
+          <button type="button" class="seg-btn" data-tier="100">
+            <strong>+€100</strong>
+            <small data-tier-total="485">Total €485</small>
+          </button>
+          <button type="button" class="seg-btn" data-tier="200">
+            <strong>+€200</strong>
+            <small data-tier-total="585">Total €585</small>
+          </button>
+          <button type="button" class="seg-btn" data-tier="300">
+            <strong>+€300</strong>
+            <small data-tier-total="685">Total €685</small>
+          </button>
+          <button type="button" class="seg-btn" data-tier="400">
+            <strong>+€400</strong>
+            <small data-tier-total="785">Total €785</small>
+          </button>
+          <button type="button" class="seg-btn" data-tier="500">
+            <strong>+€500</strong>
+            <small data-tier-total="885">Total €885</small>
+          </button>
+        </div>
+      </div>
+
+      <div class="num-grid">
+        <div class="field">
+          <label for="discount" class="label" data-text="discountLabel">Monthly premium discount (€/mo)</label>
+          <div class="stepper">
+            <button id="discountDown" type="button" aria-label="-1">−1</button>
+            <input id="discount" type="number" inputmode="decimal" min="0" max="60" step="0.5" value="18">
+            <button id="discountUp" type="button" aria-label="+1">+1</button>
+          </div>
+          <input id="discountRange" type="range" min="0" max="35" step="0.5" value="18" aria-label="Monthly discount slider">
+          <small id="discountAnnual" class="muted num"></small>
+        </div>
+
+        <div class="field">
+          <label for="care" class="label" data-text="careLabel">Expected qualifying care (€/yr)</label>
+          <div class="stepper">
+            <button id="careDown" type="button" aria-label="-50">−50</button>
+            <input id="care" type="number" inputmode="numeric" min="0" max="2500" step="10" value="250">
+            <button id="careUp" type="button" aria-label="+50">+50</button>
+          </div>
+          <input id="careRange" type="range" min="0" max="1100" step="10" value="250" aria-label="Expected care slider">
+          <small class="muted" data-text="careNote">Excludes GP (huisarts), maternity &amp; district nursing</small>
+        </div>
+      </div>
+    </section>
+
+    <section class="card chart-card">
+      <div class="chart-head">
+        <h2 class="chart-title" data-text="chartTitle">Net Difference vs €385 Baseline (€0–€1,100 care)</h2>
+        <div class="legend" dir="ltr">
+          <span class="leg-item"><i class="swatch swatch-save"></i><span data-text="legendSave">Saves money</span></span>
+          <span class="leg-item"><i class="swatch swatch-loss"></i><span data-text="legendLoss">Costs more</span></span>
+          <span class="leg-item"><i class="swatch swatch-be"></i><span data-text="legendBreakEven">Break-even</span></span>
+        </div>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="breakEvenSvg" viewBox="0 0 640 246" role="img" aria-label="Eigen risico break-even chart"></svg>
+      </div>
+
+      <div class="inspect-bar">
+        <label for="inspectCare" class="label" data-text="inspectLabel">Inspect care cost</label>
+        <strong id="inspectVal" class="num" dir="ltr">€600</strong>
+      </div>
+      <input id="inspectCare" type="range" min="0" max="1100" step="5" value="600">
+
+      <div class="breakdown-grid">
+        <div class="bd-cell">
+          <span data-text="bdCare">Qualifying care</span>
+          <strong id="bdCare" class="num" dir="ltr">€0</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdBaseline">€385 deductible</span>
+          <strong id="bdBaseline" class="num" dir="ltr">€0</strong>
+        </div>
+        <div class="bd-cell">
+          <span id="bdVoluntaryLabel">€885 net cost</span>
+          <strong id="bdVoluntary" class="num" dir="ltr">€0</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdNet">Net savings</span>
+          <strong id="bdNet" class="num accent-text" dir="ltr">€0</strong>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button id="copySummary" type="button" class="btn-secondary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span data-text="copySummary">Copy summary</span>
+        </button>
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+      </div>
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <button id="share" type="button" class="share-top-btn">
+      <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>
+      <span data-text="share">Share this calculator</span>
+    </button>
+
+    <section class="help-section">
+      <h3 data-text="howTitle">How Eigen Risico Break-Even Works</h3>
+      <p><strong data-text="howBold1"></strong> <span data-text="howBody1"></span></p>
+      <p><strong data-text="howBold2"></strong> <span data-text="howBody2"></span></p>
+      <p><strong data-text="howBold3"></strong> <span data-text="howBody3"></span></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=nl-eigen-risico&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+// (A)-class Netherlands-specific app: UI supports Dutch (nl) + English (en) only.
+// Unsupported primary browser languages fall back to English per webapp-kit/languages.md.
+const messages = {
+  "en": {
+    "name": "English",
+    "appTitle": "NL Eigen Risico Break-Even",
+    "regionBadge": "NL Only",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help & Rules",
+    "close": "Close",
+    "heroLabel": "Break-even qualifying care",
+    "alwaysAhead": "Always ahead",
+    "statusSave": "Voluntary saves",
+    "statusEven": "Near break-even",
+    "statusLoss": "€385 baseline wins",
+    "expectedSave": "At €{care} care: +{net} saved vs €385",
+    "expectedLoss": "At €{care} care: −{net} net loss vs €385",
+    "expectedEven": "At €{care} care: €0 net difference",
+    "upsideLabel": "Max upside: +€{val}/yr",
+    "downsideRisk": "Max risk: −€{loss} · {yrs} low-care yrs to cover",
+    "downsideZero": "No extra risk (discount ≥ €{extra})",
+    "downsideNever": "Max risk: −€{loss} (€0 discount)",
+    "scenarioLabel": "Care scenario",
+    "scen0": "€0 Healthy",
+    "scen250": "€250 Minor",
+    "scen600": "€600 Mid",
+    "scen950": "€950 Max",
+    "tierLabel": "Voluntary extra deductible (+ above €385 mandatory)",
+    "tierTotal": "Total €{total}",
+    "discountLabel": "Monthly premium discount (€/mo)",
+    "discountAnnual": "= €{yr}/year ({pct}% of +€{extra} risk)",
+    "careLabel": "Expected qualifying care (€/yr)",
+    "careNote": "Excludes GP (huisarts), maternity & district nursing",
+    "chartTitle": "Net Difference vs €385 Baseline (€0–€1,100 care)",
+    "legendSave": "Saves money",
+    "legendLoss": "Costs more",
+    "legendBreakEven": "Break-even",
+    "inspectLabel": "Inspect care cost",
+    "bdCare": "Qualifying care",
+    "bdBaseline": "€385 deductible",
+    "bdVoluntary": "€{total} net cost",
+    "bdNet": "Net savings",
+    "copySummary": "Copy summary",
+    "reset": "Reset",
+    "copied": "Summary copied to clipboard.",
+    "copyFallback": "Copy failed. Please select and copy from screen.",
+    "resetDone": "Inputs reset.",
+    "undo": "Undo",
+    "disclaimerShort": "Local estimate only (NL Basisverzekering 2025–2026: €385 mandatory deductible). Not official financial, tax, or legal advice.",
+    "howTitle": "How Eigen Risico Break-Even Works",
+    "howBold1": "2025–2026 Mandatory €385:",
+    "howBody1": "Every adult on a Dutch Basisverzekering has €385 mandatory deductible (verplicht eigen risico). You can add +€100 to +€500 voluntary deductible (up to €885 total) in exchange for a monthly premium discount.",
+    "howBold2": "Break-even formula:",
+    "howBody2": "Your tipping point is €385 + annual discount. Below that care cost, voluntary deductible saves money; above it, extra out-of-pocket costs exceed the discount (worst-case extra loss is voluntary extra − annual discount).",
+    "howBold3": "Exempt care:",
+    "howBody3": "GP visits (huisarts), maternity care (verloskundige/kraamzorg), district nursing (wijkverpleging), and basic children's care do not count toward eigen risico. Hospital specialists, lab tests, ambulance, and most medicines do.",
+    "regionHeading": "Applicable Region & Disclaimer",
+    "regionNotice": "Built strictly for Dutch mandatory health insurance (Netherlands / NL, Zorgverzekeringswet 2025–2026 constants). Figures stay on your device for personal estimation only and are not official financial, tax, or legal advice. Check your insurer's exact premiekorting and policy terms.",
+    "share": "Share this calculator",
+    "shareCopied": "Share link copied.",
+    "shareFailed": "Unable to share or copy link.",
+    "moreApps": "More apps by TaiOne ↗",
+    "moreAppsAria": "More apps by TaiOne (opens in a new tab)",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "summaryTemplate": "NL Eigen Risico Break-Even (Basisverzekering €385 + €{extra} = €{total})\nMonthly discount: €{mo}/mo (€{yr}/yr)\nBreak-even care cost: {be}\nExpected care €{care} -> Net difference: {net}"
+  },
+  "nl": {
+    "name": "Nederlands",
+    "appTitle": "Eigen Risico Omslagpunt",
+    "regionBadge": "Alleen NL",
+    "language": "Taal",
+    "auto": "Automatisch",
+    "help": "Uitleg & regels",
+    "close": "Sluiten",
+    "heroLabel": "Omslagpunt zorgkosten",
+    "alwaysAhead": "Altijd voordeliger",
+    "statusSave": "Vrijwillig bespaart",
+    "statusEven": "Rond omslagpunt",
+    "statusLoss": "€385 voordeliger",
+    "expectedSave": "Bij €{care} zorgkosten: +{net} voordeel t.o.v. €385",
+    "expectedLoss": "Bij €{care} zorgkosten: −{net} nadeel t.o.v. €385",
+    "expectedEven": "Bij €{care} zorgkosten: €0 netto verschil",
+    "upsideLabel": "Max. voordeel: +€{val}/jaar",
+    "downsideRisk": "Max. risico: −€{loss} · {yrs} gezonde jaren om te dekken",
+    "downsideZero": "Geen extra risico (korting ≥ €{extra})",
+    "downsideNever": "Max. risico: −€{loss} (€0 korting)",
+    "scenarioLabel": "Zorgscenario",
+    "scen0": "€0 Gezond",
+    "scen250": "€250 Klein",
+    "scen600": "€600 Gem.",
+    "scen950": "€950 Max",
+    "tierLabel": "Vrijwillig eigen risico (bovenop €385 verplicht)",
+    "tierTotal": "Totaal €{total}",
+    "discountLabel": "Premiekorting per maand (€/mnd)",
+    "discountAnnual": "= €{yr}/jaar ({pct}% van +€{extra} risico)",
+    "careLabel": "Verwachte zorgkosten onder eigen risico (€/jr)",
+    "careNote": "Excl. huisarts, verloskundige en wijkverpleging",
+    "chartTitle": "Netto verschil t.o.v. €385 basis (€0–€1.100 zorg)",
+    "legendSave": "Voordeel",
+    "legendLoss": "Nadeel",
+    "legendBreakEven": "Omslagpunt",
+    "inspectLabel": "Inspecteer zorgkosten",
+    "bdCare": "Zorgkosten",
+    "bdBaseline": "€385 eigen risico",
+    "bdVoluntary": "€{total} netto kosten",
+    "bdNet": "Netto voordeel",
+    "copySummary": "Kopieer samenvatting",
+    "reset": "Herstellen",
+    "copied": "Samenvatting gekopieerd naar klembord.",
+    "copyFallback": "Kopiëren mislukt. Selecteer en kopieer handmatig.",
+    "resetDone": "Invoer hersteld.",
+    "undo": "Ongedaan maken",
+    "disclaimerShort": "Alleen voor lokale schatting (Basisverzekering 2025–2026: €385 verplicht). Geen officieel financieel, fiscaal of juridisch advies.",
+    "howTitle": "Hoe werkt het omslagpunt?",
+    "howBold1": "2025–2026 Verplicht €385:",
+    "howBody1": "Elke volwassene met een Nederlandse basisverzekering heeft €385 verplicht eigen risico. Daarboven kun je kiezen voor +€100 t/m +€500 vrijwillig eigen risico (max. €885 totaal) in ruil voor maandelijkse premiekorting.",
+    "howBold2": "Formule omslagpunt:",
+    "howBody2": "Het omslagpunt ligt op €385 + jaarlijkse premiekorting. Maak je minder zorgkosten, dan bespaar je; maak je meer kosten, dan betaal je netto bij (max. extra risico = vrijwillig bedrag − jaarkorting).",
+    "howBold3": "Vrijgestelde zorg:",
+    "howBody3": "Huisartsenzorg, verloskundige/kraamzorg, wijkverpleging en basiszorg voor kinderen tellen niet mee voor het eigen risico. Ziekenhuisspecialist, bloedonderzoek, ambulance en de meeste medicijnen wel.",
+    "regionHeading": "Toepassingsgebied & disclaimer",
+    "regionNotice": "Specifiek ontworpen voor de Nederlandse basisverzekering (Nederland / NL, Zorgverzekeringswet 2025–2026). Alle invoer blijft lokaal op je apparaat voor eigen indicatie en vormt geen officieel financieel, fiscaal of juridisch advies. Controleer altijd de exacte premiekorting en polisvoorwaarden bij je zorgverzekeraar.",
+    "share": "Deel deze calculator",
+    "shareCopied": "Deellink gekopieerd.",
+    "shareFailed": "Kan link niet delen of kopiëren.",
+    "moreApps": "Meer apps van TaiOne ↗",
+    "moreAppsAria": "Meer apps van TaiOne (opent in een nieuw tabblad)",
+    "pastTitle": "Versiegeschiedenis",
+    "pastCurrent": "Huidige versie",
+    "pastHint": "Open een vaste versie in een nieuw tabblad met aparte instellingen, of download het HTML-bestand. Je huidige app blijft ongewijzigd.",
+    "openPast": "Openen",
+    "savePast": "Downloaden",
+    "pastAll": "Alle versies tonen",
+    "pastLoading": "Laden…",
+    "pastEmpty": "Geen eerdere versies beschikbaar.",
+    "pastUnavailable": "Maak verbinding met internet en open de versiegeschiedenis opnieuw.",
+    "installApple": "Tik in Safari op Deel → Zet op beginscherm → Voeg toe.",
+    "installAndroid": "Open in Chrome het menu ⋮ en kies Installeren of Toevoegen aan startscherm.",
+    "download": "Offline HTML downloaden",
+    "browserUpdates": "Je browser controleert bij het openen van deze pagina op updates.",
+    "updates": "Kies voor de geïnstalleerde app ‘Controleren op updates en installeren’. De nieuwe versie wordt actief bij de volgende keer openen.",
+    "downloadHelp": "Sla de huidige versie op als offline HTML-bestand. Dit werkt de geïnstalleerde app niet bij. Download opnieuw voor een nieuwere versie.",
+    "fixedVersion": "Het HTML-bestand werkt zichzelf nooit automatisch bij, ook niet online. Download opnieuw voor een nieuwere versie.",
+    "author": "TaiOne klinkt als Taiwan. Als deze kleine tools je dag iets makkelijker maken, hoop ik dat je Taiwan ook een beetje in je hart sluit.",
+    "feedback": "Probleem melden / suggestie / wens",
+    "checkUpdate": "Controleren op updates en installeren",
+    "checking": "Controleren…",
+    "latest": "Je gebruikt al de nieuwste versie.",
+    "updated": "Update opgeslagen. Wordt toegepast bij opnieuw openen.",
+    "updateFailed": "Update mislukt. Probeer opnieuw als je online bent.",
+    "summaryTemplate": "Eigen Risico Omslagpunt (Basisverzekering €385 + €{extra} = €{total})\nMaandkorting: €{mo}/mnd (€{yr}/jr)\nOmslagpunt zorgkosten: {be}\nVerwachte zorg €{care} -> Netto verschil: {net}"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base] = String(tag).toLowerCase().replaceAll('_', '-').split('-');
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Official Dutch Basisverzekering constants (2025-2026 Zorgverzekeringswet)
+const MANDATORY_DEDUCTIBLE = 385;
+const VOLUNTARY_TIERS = Object.freeze([100, 200, 300, 400, 500]);
+const CHART_MIN_CARE = 0;
+const CHART_MAX_CARE = 1100;
+
+function clamp(n, min, max) {
+  return Math.min(max, Math.max(min, n));
+}
+
+function round2(n) {
+  return Math.round(n * 100) / 100;
+}
+
+function normalizeVoluntaryTier(raw) {
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return 500;
+  let best = VOLUNTARY_TIERS[0];
+  let bestDist = Infinity;
+  for (const tier of VOLUNTARY_TIERS) {
+    const dist = Math.abs(n - tier);
+    if (dist < bestDist) {
+      best = tier;
+      bestDist = dist;
+    }
+  }
+  return best;
+}
+
+function normalizeConfig(raw = {}) {
+  const voluntaryExtra = normalizeVoluntaryTier(raw.voluntaryExtra ?? 500);
+  const monthlyRaw = Number(raw.monthlyDiscount);
+  const monthlyDiscount = Number.isFinite(monthlyRaw) ? round2(clamp(monthlyRaw, 0, 60)) : 18;
+  const careRaw = Number(raw.expectedCare);
+  const expectedCare = Number.isFinite(careRaw) ? Math.round(clamp(careRaw, 0, 2500)) : 250;
+  const inspectRaw = Number(raw.inspectCare);
+  const inspectCare = Number.isFinite(inspectRaw) ? Math.round(clamp(inspectRaw, CHART_MIN_CARE, CHART_MAX_CARE)) : 600;
+  return {
+    schemaVersion: 1,
+    voluntaryExtra,
+    monthlyDiscount,
+    expectedCare,
+    inspectCare
+  };
+}
+
+function evaluateAtCare(care, config) {
+  const cfg = normalizeConfig(config);
+  const qualifyingCare = Math.max(0, Math.round(Number(care) || 0));
+  const totalDeductible = MANDATORY_DEDUCTIBLE + cfg.voluntaryExtra;
+  const annualDiscount = round2(cfg.monthlyDiscount * 12);
+
+  const baselineDeductiblePaid = Math.min(qualifyingCare, MANDATORY_DEDUCTIBLE);
+  const voluntaryDeductiblePaid = Math.min(qualifyingCare, totalDeductible);
+  const extraDeductiblePaid = voluntaryDeductiblePaid - baselineDeductiblePaid;
+  const voluntaryNetCost = round2(voluntaryDeductiblePaid - annualDiscount);
+  const netSavings = round2(annualDiscount - extraDeductiblePaid);
+
+  return {
+    qualifyingCare,
+    mandatoryDeductible: MANDATORY_DEDUCTIBLE,
+    voluntaryExtra: cfg.voluntaryExtra,
+    totalDeductible,
+    annualDiscount,
+    baselineDeductiblePaid,
+    voluntaryDeductiblePaid,
+    extraDeductiblePaid,
+    voluntaryNetCost,
+    netSavings
+  };
+}
+
+function computeBreakEven(rawConfig = {}) {
+  const config = normalizeConfig(rawConfig);
+  const totalDeductible = MANDATORY_DEDUCTIBLE + config.voluntaryExtra;
+  const annualDiscount = round2(config.monthlyDiscount * 12);
+  const maxUpside = annualDiscount;
+  const maxDownside = round2(config.voluntaryExtra - annualDiscount);
+
+  let breakEvenCare;
+  if (annualDiscount <= 0) {
+    breakEvenCare = MANDATORY_DEDUCTIBLE;
+  } else if (annualDiscount >= config.voluntaryExtra) {
+    breakEvenCare = null; // Discount covers or exceeds all voluntary risk
+  } else {
+    breakEvenCare = round2(MANDATORY_DEDUCTIBLE + annualDiscount);
+  }
+
+  let paybackYears;
+  if (maxDownside <= 0) {
+    paybackYears = 0;
+  } else if (annualDiscount <= 0) {
+    paybackYears = Infinity;
+  } else {
+    paybackYears = round2(maxDownside / annualDiscount);
+  }
+
+  const expectedEval = evaluateAtCare(config.expectedCare, config);
+  let status = 'even';
+  if (expectedEval.netSavings > 10) status = 'save';
+  else if (expectedEval.netSavings < -10) status = 'loss';
+
+  // Exact vertices for crisp piecewise-linear SVG rendering
+  const xs = new Set([CHART_MIN_CARE, MANDATORY_DEDUCTIBLE, totalDeductible, CHART_MAX_CARE]);
+  if (breakEvenCare !== null && breakEvenCare >= CHART_MIN_CARE && breakEvenCare <= CHART_MAX_CARE) {
+    xs.add(breakEvenCare);
+  }
+  for (let c = 0; c <= CHART_MAX_CARE; c += 100) xs.add(c);
+  const sortedXs = [...xs].sort((a, b) => a - b);
+  const points = sortedXs.map(c => {
+    const ev = evaluateAtCare(c, config);
+    return { care: c, netSavings: ev.netSavings };
+  });
+
+  return {
+    config,
+    mandatoryDeductible: MANDATORY_DEDUCTIBLE,
+    totalDeductible,
+    annualDiscount,
+    maxUpside,
+    maxDownside,
+    breakEvenCare,
+    paybackYears,
+    expectedEval,
+    status,
+    points
+  };
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    MANDATORY_DEDUCTIBLE,
+    VOLUNTARY_TIERS,
+    CHART_MIN_CARE,
+    CHART_MAX_CARE,
+    normalizeConfig,
+    evaluateAtCare,
+    computeBreakEven
+  };
+}
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const storageKey = 'nl-eigen-risico.language';
+const stateKey = 'nl-eigen-risico.state.v1';
+const language = el('language');
+const dialog = document.querySelector('dialog');
+const toast = el('toast');
+const toastText = el('toastText');
+const undoBtn = el('undoBtn');
+
+const DEFAULT_STATE = Object.freeze({
+  schemaVersion: 1,
+  voluntaryExtra: 500,
+  monthlyDiscount: 18,
+  expectedCare: 250,
+  inspectCare: 600
+});
+
+let state = loadState();
+let lastUndoSnapshot = null;
+let toastTimer = 0;
+
+function showToast(message, options = {}) {
+  if (!toast || !toastText) return;
+  const durationMs = options.durationMs ?? 1800;
+  clearTimeout(toastTimer);
+  toastText.textContent = String(message ?? '');
+  if (options.canUndo && undoBtn) {
+    undoBtn.hidden = false;
+    toast.classList.add('has-action');
+  } else if (undoBtn) {
+    undoBtn.hidden = true;
+    toast.classList.remove('has-action');
+  }
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show', 'has-action');
+    if (undoBtn) undoBtn.hidden = true;
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  }, durationMs);
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(stateKey);
+    if (!raw) return normalizeConfig(DEFAULT_STATE);
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return normalizeConfig(DEFAULT_STATE);
+    return normalizeConfig(parsed);
+  } catch {
+    return normalizeConfig(DEFAULT_STATE);
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
+  } catch {
+    // Ignore storage quota or private mode restrictions cleanly.
+  }
+}
+
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem(storageKey)); } catch {}
+el('version').textContent = RELEASE;
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function formatEuro(amount) {
+  const rounded = Math.round(amount);
+  const abs = Math.abs(rounded).toLocaleString('en-US');
+  return (rounded < 0 ? '−€' : '€') + abs;
+}
+
+function formatSignedEuro(amount) {
+  const rounded = Math.round(amount);
+  if (rounded === 0) return '€0';
+  const abs = Math.abs(rounded).toLocaleString('en-US');
+  return (rounded > 0 ? '+€' : '−€') + abs;
+}
+
+function translate() {
+  const code = currentLang();
+  const t = messages[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = 'ltr';
+  document.title = t.appTitle;
+  el('appTitle').textContent = t.appTitle;
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) {
+    const node = el(id);
+    if (node) node.setAttribute('aria-label', t[id]);
+  }
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (Object.hasOwn(t, key)) node.textContent = t[key];
+  }
+  for (const node of document.querySelectorAll('[data-tier-total]')) {
+    node.textContent = t.tierTotal.replace('{total}', node.dataset.tierTotal);
+  }
+  const moreApps = el('moreApps');
+  if (moreApps) moreApps.setAttribute('aria-label', t.moreAppsAria);
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'nl-eigen-risico', v: ver, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+  render();
+}
+
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem(storageKey, choice);
+    else localStorage.removeItem(storageKey);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+el('help').onclick = () => dialog.showModal();
+
+function svgEl(tag, attrs = {}, text = '') {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+  if (text) node.textContent = text;
+  return node;
+}
+
+function renderChart(result) {
+  const svg = el('breakEvenSvg');
+  if (!svg) return;
+  const W = 640;
+  const H = 246;
+  const pad = { top: 28, right: 20, bottom: 28, left: 56 };
+  const plotW = W - pad.left - pad.right;
+  const plotH = H - pad.top - pad.bottom;
+
+  const minC = CHART_MIN_CARE;
+  const maxC = CHART_MAX_CARE;
+  const minY = Math.min(-450, Math.floor((-result.maxDownside - 50) / 100) * 100);
+  const maxY = Math.max(300, Math.ceil((result.maxUpside + 50) / 100) * 100);
+
+  const xOf = c => pad.left + ((clampCare(c) - minC) / (maxC - minC)) * plotW;
+  const yOf = v => pad.top + (1 - (Math.min(maxY, Math.max(minY, v)) - minY) / (maxY - minY)) * plotH;
+  const clampCare = c => Math.min(maxC, Math.max(minC, c));
+
+  const nodes = [];
+  const yZero = yOf(0);
+
+  // Horizontal gridlines every €150 or €200
+  const yStep = (maxY - minY) > 900 ? 200 : 150;
+  for (let v = Math.ceil(minY / yStep) * yStep; v <= maxY; v += yStep) {
+    const y = yOf(v);
+    nodes.push(svgEl('line', {
+      x1: pad.left, y1: y, x2: W - pad.right, y2: y,
+      stroke: v === 0 ? '#576468' : '#dfe2dd',
+      'stroke-width': v === 0 ? 1.5 : 1,
+      'stroke-dasharray': v === 0 ? '4 4' : 'none'
+    }));
+    nodes.push(svgEl('text', {
+      x: pad.left - 8, y: y + 4,
+      'text-anchor': 'end', fill: '#576468', 'font-size': 11
+    }, v === 0 ? '€0' : (v > 0 ? '+€' + v : '−€' + Math.abs(v))));
+  }
+
+  // X-axis labels
+  for (let c = 0; c <= 1000; c += 200) {
+    const x = xOf(c);
+    nodes.push(svgEl('text', {
+      x, y: H - 8, 'text-anchor': 'middle', fill: '#576468', 'font-size': 11
+    }, '€' + c));
+  }
+
+  // Mandatory €385 and Total Deductible vertical lines
+  const markers = [
+    { val: MANDATORY_DEDUCTIBLE, label: '€385', anchor: 'end', dx: -4 },
+    { val: result.totalDeductible, label: '€' + result.totalDeductible, anchor: 'start', dx: 4 }
+  ];
+  for (const m of markers) {
+    const x = xOf(m.val);
+    nodes.push(svgEl('line', {
+      x1: x, y1: pad.top, x2: x, y2: H - pad.bottom,
+      stroke: '#b6bcb5', 'stroke-width': 1, 'stroke-dasharray': '3 3'
+    }));
+    nodes.push(svgEl('text', {
+      x: x + m.dx, y: 16, 'text-anchor': m.anchor,
+      fill: '#576468', 'font-size': 11, 'font-weight': 600
+    }, m.label));
+  }
+
+  // Shaded save / loss areas relative to yZero
+  const savePts = result.points.map(p => {
+    const x = xOf(p.care).toFixed(1);
+    const y = yOf(Math.max(0, p.netSavings)).toFixed(1);
+    return `${x},${y}`;
+  });
+  nodes.push(svgEl('polygon', {
+    fill: '#1d5c63', 'fill-opacity': 0.14,
+    points: `${xOf(minC).toFixed(1)},${yZero.toFixed(1)} ${savePts.join(' ')} ${xOf(maxC).toFixed(1)},${yZero.toFixed(1)}`
+  }));
+
+  const lossPts = result.points.map(p => {
+    const x = xOf(p.care).toFixed(1);
+    const y = yOf(Math.min(0, p.netSavings)).toFixed(1);
+    return `${x},${y}`;
+  });
+  nodes.push(svgEl('polygon', {
+    fill: '#a63429', 'fill-opacity': 0.12,
+    points: `${xOf(minC).toFixed(1)},${yZero.toFixed(1)} ${lossPts.join(' ')} ${xOf(maxC).toFixed(1)},${yZero.toFixed(1)}`
+  }));
+
+  // Net savings polyline
+  const linePts = result.points.map(p => `${xOf(p.care).toFixed(1)},${yOf(p.netSavings).toFixed(1)}`).join(' ');
+  nodes.push(svgEl('polyline', {
+    fill: 'none', stroke: '#1d5c63', 'stroke-width': 2.6,
+    'stroke-linejoin': 'round', points: linePts
+  }));
+
+  // Break-even amber dot
+  if (result.breakEvenCare !== null && result.breakEvenCare <= maxC) {
+    const bx = xOf(result.breakEvenCare);
+    nodes.push(svgEl('line', {
+      x1: bx, y1: pad.top, x2: bx, y2: H - pad.bottom,
+      stroke: '#e08a3c', 'stroke-width': 1.4, 'stroke-dasharray': '4 3'
+    }));
+    nodes.push(svgEl('circle', {
+      cx: bx, cy: yZero, r: 5.5,
+      fill: '#e08a3c', stroke: '#fffef9', 'stroke-width': 2
+    }));
+    nodes.push(svgEl('text', {
+      x: bx, y: 16, 'text-anchor': 'middle',
+      fill: '#9a5b13', 'font-size': 11, 'font-weight': 700
+    }, '€' + Math.round(result.breakEvenCare)));
+  }
+
+  // Inspected care crosshair + ring
+  const insp = evaluateAtCare(state.inspectCare, state);
+  const ix = xOf(insp.qualifyingCare);
+  const iy = yOf(insp.netSavings);
+  nodes.push(svgEl('line', {
+    x1: ix, y1: pad.top, x2: ix, y2: H - pad.bottom,
+    stroke: '#1e2a2e', 'stroke-width': 1, 'stroke-opacity': 0.35
+  }));
+  nodes.push(svgEl('circle', {
+    cx: ix, cy: iy, r: 5.5,
+    fill: '#fffef9', stroke: '#1e2a2e', 'stroke-width': 2.4
+  }));
+
+  svg.replaceChildren(...nodes);
+}
+
+function render() {
+  const code = currentLang();
+  const t = messages[code];
+  const result = computeBreakEven(state);
+  state = result.config;
+
+  const pill = el('statusPill');
+  const statusMap = {
+    save: t.statusSave,
+    even: t.statusEven,
+    loss: t.statusLoss
+  };
+  pill.dataset.status = result.status;
+  pill.textContent = statusMap[result.status];
+
+  el('breakEvenValue').textContent = result.breakEvenCare === null
+    ? t.alwaysAhead
+    : formatEuro(result.breakEvenCare);
+
+  const expNet = result.expectedEval.netSavings;
+  if (Math.abs(expNet) < 0.5) {
+    el('expectedOutcome').textContent = t.expectedEven.replace('{care}', String(state.expectedCare));
+  } else if (expNet > 0) {
+    el('expectedOutcome').textContent = t.expectedSave
+      .replace('{care}', String(state.expectedCare))
+      .replace('{net}', '€' + Math.round(expNet));
+  } else {
+    el('expectedOutcome').textContent = t.expectedLoss
+      .replace('{care}', String(state.expectedCare))
+      .replace('{net}', '€' + Math.round(Math.abs(expNet)));
+  }
+
+  el('upsideSummary').textContent = t.upsideLabel.replace('{val}', String(Math.round(result.maxUpside)));
+  if (result.maxDownside <= 0) {
+    el('downsideSummary').textContent = t.downsideZero.replace('{extra}', String(state.voluntaryExtra));
+  } else if (!Number.isFinite(result.paybackYears)) {
+    el('downsideSummary').textContent = t.downsideNever.replace('{loss}', String(Math.round(result.maxDownside)));
+  } else {
+    el('downsideSummary').textContent = t.downsideRisk
+      .replace('{loss}', String(Math.round(result.maxDownside)))
+      .replace('{yrs}', result.paybackYears.toFixed(1));
+  }
+
+  for (const btn of document.querySelectorAll('[data-tier]')) {
+    btn.setAttribute('aria-pressed', String(Number(btn.dataset.tier) === state.voluntaryExtra));
+  }
+  for (const btn of document.querySelectorAll('[data-care]')) {
+    btn.setAttribute('aria-pressed', String(Number(btn.dataset.care) === state.expectedCare));
+  }
+
+  const discInput = el('discount');
+  if (document.activeElement !== discInput) discInput.value = String(state.monthlyDiscount);
+  el('discountRange').value = String(Math.min(35, state.monthlyDiscount));
+  const pct = Math.round((result.annualDiscount / state.voluntaryExtra) * 100);
+  el('discountAnnual').textContent = t.discountAnnual
+    .replace('{yr}', String(Math.round(result.annualDiscount)))
+    .replace('{pct}', String(pct))
+    .replace('{extra}', String(state.voluntaryExtra));
+
+  const careInput = el('care');
+  if (document.activeElement !== careInput) careInput.value = String(state.expectedCare);
+  el('careRange').value = String(Math.min(1100, state.expectedCare));
+
+  // Inspector & breakdown
+  el('inspectCare').value = String(state.inspectCare);
+  el('inspectVal').textContent = formatEuro(state.inspectCare);
+
+  const insp = evaluateAtCare(state.inspectCare, state);
+  el('bdCare').textContent = formatEuro(insp.qualifyingCare);
+  el('bdBaseline').textContent = formatEuro(insp.baselineDeductiblePaid);
+  el('bdVoluntaryLabel').textContent = t.bdVoluntary.replace('{total}', String(insp.totalDeductible));
+  el('bdVoluntary').textContent = formatEuro(insp.voluntaryNetCost);
+  const bdNet = el('bdNet');
+  bdNet.textContent = formatSignedEuro(insp.netSavings);
+  bdNet.className = 'num ' + (insp.netSavings < 0 ? 'danger-text' : 'accent-text');
+
+  renderChart(result);
+}
+
+// Event wiring
+for (const btn of document.querySelectorAll('[data-tier]')) {
+  btn.onclick = () => {
+    const tier = Number(btn.dataset.tier);
+    const nextRes = computeBreakEven({ ...state, voluntaryExtra: tier });
+    const insp = nextRes.breakEvenCare !== null ? Math.round(nextRes.breakEvenCare) : 385;
+    state = normalizeConfig({ ...state, voluntaryExtra: tier, inspectCare: insp });
+    saveState();
+    render();
+  };
+}
+
+for (const btn of document.querySelectorAll('[data-care]')) {
+  btn.onclick = () => {
+    const c = Number(btn.dataset.care);
+    state = normalizeConfig({ ...state, expectedCare: c, inspectCare: Math.min(1100, c) });
+    saveState();
+    render();
+  };
+}
+
+function updateDiscount(next) {
+  state = normalizeConfig({ ...state, monthlyDiscount: next });
+  saveState();
+  render();
+}
+
+el('discountDown').onclick = () => updateDiscount(state.monthlyDiscount - 1);
+el('discountUp').onclick = () => updateDiscount(state.monthlyDiscount + 1);
+el('discount').oninput = () => {
+  const v = Number(el('discount').value);
+  if (Number.isFinite(v) && v >= 0) updateDiscount(v);
+};
+el('discount').onblur = () => { el('discount').value = String(state.monthlyDiscount); };
+el('discountRange').oninput = () => updateDiscount(Number(el('discountRange').value));
+
+function updateCare(next) {
+  const clamped = Math.max(0, Math.round(next));
+  state = normalizeConfig({ ...state, expectedCare: clamped, inspectCare: Math.min(1100, clamped) });
+  saveState();
+  render();
+}
+
+el('careDown').onclick = () => updateCare(state.expectedCare - 50);
+el('careUp').onclick = () => updateCare(state.expectedCare + 50);
+el('care').oninput = () => {
+  const v = Number(el('care').value);
+  if (Number.isFinite(v) && v >= 0) updateCare(v);
+};
+el('care').onblur = () => { el('care').value = String(state.expectedCare); };
+el('careRange').oninput = () => updateCare(Number(el('careRange').value));
+
+el('inspectCare').oninput = () => {
+  state = normalizeConfig({ ...state, inspectCare: Number(el('inspectCare').value) });
+  saveState();
+  render();
+};
+
+function scrubSvg(clientX) {
+  const svg = el('breakEvenSvg');
+  if (!svg) return;
+  const rect = svg.getBoundingClientRect();
+  if (!rect.width) return;
+  const svgX = ((clientX - rect.left) / rect.width) * 640;
+  const ratio = Math.max(0, Math.min(1, (svgX - 56) / (640 - 56 - 20)));
+  const careVal = Math.round((ratio * CHART_MAX_CARE) / 5) * 5;
+  state = normalizeConfig({ ...state, inspectCare: careVal });
+  saveState();
+  render();
+}
+
+el('breakEvenSvg').addEventListener('pointerdown', e => {
+  scrubSvg(e.clientX);
+});
+
+el('copySummary').onclick = async () => {
+  const code = currentLang();
+  const t = messages[code];
+  const res = computeBreakEven(state);
+  const text = t.summaryTemplate
+    .replace('{extra}', String(state.voluntaryExtra))
+    .replace('{total}', String(res.totalDeductible))
+    .replace('{mo}', String(state.monthlyDiscount))
+    .replace('{yr}', String(Math.round(res.annualDiscount)))
+    .replace('{be}', res.breakEvenCare === null ? t.alwaysAhead : formatEuro(res.breakEvenCare))
+    .replace('{care}', String(state.expectedCare))
+    .replace('{net}', formatSignedEuro(res.expectedEval.netSavings));
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(text);
+      showToast(t.copied);
+    } else {
+      showToast(t.copyFallback);
+    }
+  } catch {
+    showToast(t.copyFallback);
+  }
+};
+
+el('resetBtn').onclick = () => {
+  lastUndoSnapshot = { ...state };
+  state = normalizeConfig(DEFAULT_STATE);
+  saveState();
+  render();
+  showToast(messages[currentLang()].resetDone, { durationMs: 4200, canUndo: true });
+};
+
+undoBtn.onclick = () => {
+  if (!lastUndoSnapshot) return;
+  state = normalizeConfig(lastUndoSnapshot);
+  lastUndoSnapshot = null;
+  saveState();
+  render();
+  clearTimeout(toastTimer);
+  toast.classList.remove('show', 'has-action');
+  undoBtn.hidden = true;
+  if (typeof toast.hidePopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  }
+};
+
+const shareBtn = el('share');
+if (shareBtn) {
+  shareBtn.onclick = async () => {
+    const code = currentLang();
+    const t = messages[code];
+    const url = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
+    const title = document.title;
+    const summary = url ? `${title} — ${url}` : title;
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share(url ? { title, text: title, url } : { title, text: title });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        await navigator.clipboard.writeText(summary);
+        showToast(t.shareCopied);
+        return;
+      } catch {}
+    }
+    try {
+      const area = document.createElement('textarea');
+      area.value = summary;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.append(area);
+      area.select();
+      const ok = document.execCommand('copy');
+      area.remove();
+      showToast(ok ? t.shareCopied : t.shareFailed);
+    } catch {
+      showToast(t.shareFailed);
+    }
+  };
+}
+
+// Global keyboard shortcut '?' to open Help when not typing in an input
+document.addEventListener('keydown', event => {
+  if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (!dialog.open) {
+      event.preventDefault();
+      dialog.showModal();
+    }
+  }
+});
+
+// Global error boundary fallback
+window.addEventListener('error', () => {
+  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
+});
+window.addEventListener('unhandledrejection', () => {
+  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
+});
+
+translate();
+</script>
+</body>
+</html>
