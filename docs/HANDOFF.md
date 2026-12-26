@@ -44,3 +44,11 @@ node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs nl-eigen-risico
 ## 已知限制與下一步
 - 各荷蘭保險公司提供的實際月折扣（*premiekorting*）因方案與年份略有差異，預設 €18/月（€216/年）僅為常見市場目安，使用者可依自身保單報價直接微調。
 - 轉正（移除 `Beta` 標記）前須依 `languages.md` 補齊全 18 語系產品 UI 翻譯並通過 5 角色黑盒假人驗貨（Persona QA）。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-26T21:08:21.815Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/nl-eigen-risico（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/nl-eigen-risico/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs nl-eigen-risico --sync --queue` 投遞至 `webApps` 待合批收錄。
