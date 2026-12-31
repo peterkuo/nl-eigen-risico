@@ -1,19 +1,28 @@
 'use strict';
 
-// Keep the blank file for this page even if a newer worker takes over mid-session.
 const offlineLink = document.getElementById('offline');
 if (offlineLink?.href && 'caches' in window && navigator.serviceWorker && URL.createObjectURL) {
-  navigator.serviceWorker.ready.then(async ({ scope }) => {
-    const name = installedMode ? 'manual' : 'browser';
-    const response = await caches.match(offlineLink.href, {
-      cacheName: 'webapp:' + scope + ':' + name, ignoreSearch: true
-    });
-    if (!response?.ok) return;
-    const file = await response.blob();
-    if ((await file.text()).includes("const RELEASE = '" + RELEASE + "';")) {
-      offlineLink.href = URL.createObjectURL(file);
-    }
-  }).catch(() => { /* The direct download link still works on a later retry. */ });
+  let bound = false;
+  const originalHref = offlineLink.href;
+  const cacheName = 'nl-eigen-risico-' + RELEASE;
+  const bindOffline = async () => {
+    if (bound) return;
+    try {
+      await navigator.serviceWorker.ready;
+      const cache = await caches.open(cacheName);
+      const response = (await cache.match(originalHref, { ignoreSearch: true })) ||
+        (await cache.match('./offline.html', { ignoreSearch: true }));
+      if (!response?.ok) return;
+      const file = await response.blob();
+      if (!bound && (await file.text()).includes("const RELEASE = '" + RELEASE + "';")) {
+        bound = true;
+        offlineLink.href = URL.createObjectURL(file);
+      }
+    } catch {}
+  };
+  bindOffline();
+  window.addEventListener?.('webapp-cache-ready', bindOffline);
+  navigator.serviceWorker.addEventListener?.('controllerchange', bindOffline);
 }
 
 document.addEventListener('keydown', event => {

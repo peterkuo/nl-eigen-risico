@@ -1,142 +1,151 @@
-'use strict';
-
-// Official Dutch Basisverzekering constants (2025-2026 Zorgverzekeringswet)
-const MANDATORY_DEDUCTIBLE = 385;
-const VOLUNTARY_TIERS = Object.freeze([100, 200, 300, 400, 500]);
-const CHART_MIN_CARE = 0;
-const CHART_MAX_CARE = 1100;
-
-function clamp(n, min, max) {
-  return Math.min(max, Math.max(min, n));
-}
-
-function round2(n) {
-  return Math.round(n * 100) / 100;
-}
-
-function normalizeVoluntaryTier(raw) {
-  const n = Number(raw);
-  if (!Number.isFinite(n)) return 500;
-  let best = VOLUNTARY_TIERS[0];
-  let bestDist = Infinity;
-  for (const tier of VOLUNTARY_TIERS) {
-    const dist = Math.abs(n - tier);
-    if (dist < bestDist) {
-      best = tier;
-      bestDist = dist;
-    }
+/* Auto-generated single-engine calc.js by webapp-kit/tools/compile-calc.mjs (v1.2).
+ * Source of truth: tools/calculator-kit/descriptor.json -> calc-descriptor.js + calc-kit.js.
+ */
+(function (root, factory) {
+  const api = factory(root);
+  if (typeof module === 'object' && module.exports) {
+    module.exports = api;
   }
-  return best;
-}
+  root.nlEigenRisicoCalc = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, (root) => {
+  'use strict';
 
-function normalizeConfig(raw = {}) {
-  const voluntaryExtra = normalizeVoluntaryTier(raw.voluntaryExtra ?? 500);
-  const monthlyRaw = Number(raw.monthlyDiscount);
-  const monthlyDiscount = Number.isFinite(monthlyRaw) ? round2(clamp(monthlyRaw, 0, 60)) : 18;
-  const careRaw = Number(raw.expectedCare);
-  const expectedCare = Number.isFinite(careRaw) ? Math.round(clamp(careRaw, 0, 2500)) : 250;
-  const inspectRaw = Number(raw.inspectCare);
-  const inspectCare = Number.isFinite(inspectRaw) ? Math.round(clamp(inspectRaw, CHART_MIN_CARE, CHART_MAX_CARE)) : 600;
-  return {
-    schemaVersion: 1,
-    voluntaryExtra,
-    monthlyDiscount,
-    expectedCare,
-    inspectCare
-  };
-}
+  const CK = (typeof module === 'object' && module.exports)
+    ? require('./calc-kit.js')
+    : root.CalculatorKit;
+  const DESC = (typeof module === 'object' && module.exports)
+    ? require('./calc-descriptor.js')
+    : root.CalculatorDescriptor;
 
-function evaluateAtCare(care, config) {
-  const cfg = normalizeConfig(config);
-  const qualifyingCare = Math.max(0, Math.round(Number(care) || 0));
-  const totalDeductible = MANDATORY_DEDUCTIBLE + cfg.voluntaryExtra;
-  const annualDiscount = round2(cfg.monthlyDiscount * 12);
-
-  const baselineDeductiblePaid = Math.min(qualifyingCare, MANDATORY_DEDUCTIBLE);
-  const voluntaryDeductiblePaid = Math.min(qualifyingCare, totalDeductible);
-  const extraDeductiblePaid = voluntaryDeductiblePaid - baselineDeductiblePaid;
-  const voluntaryNetCost = round2(voluntaryDeductiblePaid - annualDiscount);
-  const netSavings = round2(annualDiscount - extraDeductiblePaid);
-
-  return {
-    qualifyingCare,
-    mandatoryDeductible: MANDATORY_DEDUCTIBLE,
-    voluntaryExtra: cfg.voluntaryExtra,
-    totalDeductible,
-    annualDiscount,
-    baselineDeductiblePaid,
-    voluntaryDeductiblePaid,
-    extraDeductiblePaid,
-    voluntaryNetCost,
-    netSavings
-  };
-}
-
-function computeBreakEven(rawConfig = {}) {
-  const config = normalizeConfig(rawConfig);
-  const totalDeductible = MANDATORY_DEDUCTIBLE + config.voluntaryExtra;
-  const annualDiscount = round2(config.monthlyDiscount * 12);
-  const maxUpside = annualDiscount;
-  const maxDownside = round2(config.voluntaryExtra - annualDiscount);
-
-  let breakEvenCare;
-  if (annualDiscount <= 0) {
-    breakEvenCare = MANDATORY_DEDUCTIBLE;
-  } else if (annualDiscount >= config.voluntaryExtra) {
-    breakEvenCare = null; // Discount covers or exceeds all voluntary risk
-  } else {
-    breakEvenCare = round2(MANDATORY_DEDUCTIBLE + annualDiscount);
+  if (!CK || !DESC) {
+    throw new Error('nl-eigen-risico: calc-kit.js and calc-descriptor.js must be loaded before calc.js');
   }
 
-  let paybackYears;
-  if (maxDownside <= 0) {
-    paybackYears = 0;
-  } else if (annualDiscount <= 0) {
-    paybackYears = Infinity;
-  } else {
-    paybackYears = round2(maxDownside / annualDiscount);
-  }
+  const engine = CK.createCalculatorEngine(DESC);
 
-  const expectedEval = evaluateAtCare(config.expectedCare, config);
-  let status = 'even';
-  if (expectedEval.netSavings > 10) status = 'save';
-  else if (expectedEval.netSavings < -10) status = 'loss';
-
-  // Exact vertices for crisp piecewise-linear SVG rendering
-  const xs = new Set([CHART_MIN_CARE, MANDATORY_DEDUCTIBLE, totalDeductible, CHART_MAX_CARE]);
-  if (breakEvenCare !== null && breakEvenCare >= CHART_MIN_CARE && breakEvenCare <= CHART_MAX_CARE) {
-    xs.add(breakEvenCare);
-  }
-  for (let c = 0; c <= CHART_MAX_CARE; c += 100) xs.add(c);
-  const sortedXs = [...xs].sort((a, b) => a - b);
-  const points = sortedXs.map(c => {
-    const ev = evaluateAtCare(c, config);
-    return { care: c, netSavings: ev.netSavings };
+  const LAW_META = Object.freeze({
+    ruleSetId: "nl-zvw-eigen-risico-2026",
+    region: "NL",
+    taxYear: 2026,
+    effectiveFrom: "2026-01-01",
+    effectiveTo: "2026-12-31",
+    reviewDue: "2027-01-15",
+    authority: "Rijksoverheid & Zorginstituut Nederland (Zorgverzekeringswet)",
+    officialUrl: "https://www.rijksoverheid.nl/onderwerpen/zorgverzekering/vraag-en-antwoord/eigen-risico-zorgverzekering",
+    currency: "EUR",
+    timeZone: "Europe/Amsterdam"
   });
 
-  return {
-    config,
-    mandatoryDeductible: MANDATORY_DEDUCTIBLE,
-    totalDeductible,
-    annualDiscount,
-    maxUpside,
-    maxDownside,
-    breakEvenCare,
-    paybackYears,
-    expectedEval,
-    status,
-    points
-  };
-}
+  const STORAGE_KEYS = Object.freeze({
+    stateV2: 'nl-eigen-risico-state-v2',
+    mirrorV2: 'nl-eigen-risico-mirror-v2',
+    optIn: 'nl-eigen-risico-optin-v2',
+    optInGen: 'nl-eigen-risico-optingen-v2',
+    lang: 'nl-eigen-risico-lang-v1'
+  });
 
-if (typeof module !== 'undefined') {
-  module.exports = {
-    MANDATORY_DEDUCTIBLE,
-    VOLUNTARY_TIERS,
-    CHART_MIN_CARE,
-    CHART_MAX_CARE,
-    normalizeConfig,
-    evaluateAtCare,
-    computeBreakEven
-  };
-}
+  const DEFAULTS = Object.freeze({
+  "ageYears": "30",
+  "voluntaryAddonEur": "0",
+  "eligibleCareCostsEur": "500.00",
+  "annualPremiumDiscountEur": "0.00"
+});
+
+  const PRESETS = Object.freeze({
+  "adultStandard": {
+    "ageYears": "30",
+    "voluntaryAddonEur": "0",
+    "eligibleCareCostsEur": "1000.00",
+    "annualPremiumDiscountEur": "0.00"
+  },
+  "adultMaxVoluntary": {
+    "ageYears": "30",
+    "voluntaryAddonEur": "500",
+    "eligibleCareCostsEur": "1500.00",
+    "annualPremiumDiscountEur": "200.00"
+  },
+  "minorExempt": {
+    "ageYears": "12",
+    "voluntaryAddonEur": "0",
+    "eligibleCareCostsEur": "1000.00",
+    "annualPremiumDiscountEur": "0.00"
+  },
+  "gpOnlyHealthy": {
+    "ageYears": "30",
+    "voluntaryAddonEur": "500",
+    "eligibleCareCostsEur": "0.00",
+    "annualPremiumDiscountEur": "200.00"
+  }
+});
+
+  const DEFAULT_EVAL_DATE = '2026-06-01';
+
+  function createDefaultRuntimeState() {
+    return { ...DEFAULTS };
+  }
+
+  function normalizeOutputVal(v) {
+    if (typeof v === 'bigint') {
+      const n = Number(v);
+      return Number.isSafeInteger(n) ? n : v.toString();
+    }
+    return v;
+  }
+
+  function evaluate(input, options) {
+    if (!input || typeof input !== 'object' || Array.isArray(input)) {
+      return { ok: false, reason: 'invalid-input', errorField: null, errors: [] };
+    }
+    const evalDate = (options && Object.prototype.hasOwnProperty.call(options, 'evaluationDate') && options.evaluationDate !== undefined)
+      ? options.evaluationDate
+      : DEFAULT_EVAL_DATE;
+
+    const res = engine.evaluate(input, { evaluationDate: evalDate });
+    if (!res || !res.actionsAllowed) {
+      const firstErr = Array.isArray(res?.errors) && res.errors.length ? res.errors[0] : null;
+      return {
+        ok: false,
+        reason: res?.reason || firstErr?.code || 'validation-error',
+        errorField: res?.errorField || firstErr?.field || (res?.reason === 'invalid-evaluation-date' ? 'evaluationDate' : null),
+        errors: res?.errors || []
+      };
+    }
+
+    const out = {
+      ok: true,
+      ruleSetId: res.snapshot.ruleSetId,
+      evaluationDate: res.snapshot.evaluationDate
+    };
+    for (const [k, v] of Object.entries(res.snapshot.outputs || {})) {
+      out[k] = normalizeOutputVal(v);
+    }
+    return out;
+  }
+
+  function evaluateRuntimeWithDrafts(state, drafts, options) {
+    const merged = { ...(state || DEFAULTS), ...(drafts || {}) };
+    return evaluate(merged, options);
+  }
+
+  function isValidStateV2(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return false;
+    for (const k of Object.keys(DEFAULTS)) {
+      if (!Object.prototype.hasOwnProperty.call(raw, k)) return false;
+      if (typeof raw[k] !== 'string' && typeof raw[k] !== 'number') return false;
+    }
+    return evaluate(raw).ok === true;
+  }
+
+  return Object.freeze({
+    LAW_META,
+    STORAGE_KEYS,
+    DEFAULTS,
+    PRESETS,
+    DEFAULT_EVAL_DATE,
+    createDefaultRuntimeState,
+    isValidStateV2,
+    compute: evaluate,
+    computeNlEigenRisico: evaluate,
+    evaluateRuntimeWithDrafts
+  });
+});

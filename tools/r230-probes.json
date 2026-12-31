@@ -1,0 +1,205 @@
+{
+  "amount": {
+    "digits": 2,
+    "decimal": ".",
+    "group": ",",
+    "allowGrouping": false,
+    "allowSpaceGrouping": false,
+    "signed": false,
+    "empty": null,
+    "zero": 0,
+    "grouped": [
+      "1,500.00",
+      null
+    ],
+    "min": "0",
+    "max": "10000000",
+    "extra": [
+      [
+        "0",
+        0
+      ],
+      [
+        "200",
+        20000
+      ],
+      [
+        "385.00",
+        38500
+      ],
+      [
+        "885.50",
+        88550
+      ],
+      [
+        "-1.00",
+        null
+      ],
+      [
+        "500.123",
+        null
+      ]
+    ],
+    "basis": "NL-EUR-CARE: Strict non-negative EUR medical cost parser (0.00..100000.00, 2 decimal places / cents, ungrouped, unsigned)"
+  },
+  "fields": {
+    "ageYearsField": {
+      "field": "ageYears",
+      "outputId": "outOfPocketEur",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "12",
+        0
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "-1",
+          null
+        ],
+        [
+          "121",
+          null
+        ],
+        [
+          "17.5",
+          null
+        ]
+      ],
+      "basis": "Insured age in full years (integer 0..120; < 18 exempt from eigen risico)"
+    },
+    "voluntaryAddonField": {
+      "field": "voluntaryAddonEur",
+      "outputId": "totalDeductibleCapEur",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "500",
+        88500
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "50",
+          null
+        ],
+        [
+          "600",
+          null
+        ],
+        [
+          "-100",
+          null
+        ]
+      ],
+      "basis": "Voluntary extra deductible enum (0, 100, 200, 300, 400, 500 EUR)"
+    },
+    "eligibleCareCostsField": {
+      "field": "eligibleCareCostsEur",
+      "outputId": "outOfPocketEur",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "200.00",
+        20000
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "-1.00",
+          null
+        ],
+        [
+          "100000.01",
+          null
+        ],
+        [
+          "1,000.00",
+          null
+        ],
+        [
+          "500.123",
+          null
+        ]
+      ],
+      "basis": "Annual eligible basic-package care costs in EUR (0.00..100000.00, ungrouped, <=2dp)"
+    },
+    "annualPremiumDiscountField": {
+      "field": "annualPremiumDiscountEur",
+      "outputId": "netExtraRiskEur",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "0.00",
+        0
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "-1.00",
+          null
+        ],
+        [
+          "5000.01",
+          null
+        ],
+        [
+          "1,000.00",
+          null
+        ],
+        [
+          "200.123",
+          null
+        ]
+      ],
+      "basis": "Optional annual insurer premium discount in EUR (0.00..5000.00, ungrouped, <=2dp)"
+    }
+  },
+  "boundaries": {
+    "under18ExemptionCliff": {
+      "field": "ageYears",
+      "outputId": "totalDeductibleCapEur",
+      "evaluationDate": "2026-06-01",
+      "before": [
+        "17",
+        0
+      ],
+      "at": [
+        "18",
+        38500
+      ],
+      "after": [
+        "19",
+        38500
+      ],
+      "basis": "Zvw age 18 threshold: age < 18 is fully exempt (€0 deductible cap); age >= 18 pays €385 mandatory deductible"
+    },
+    "mandatoryCapCliff": {
+      "field": "eligibleCareCostsEur",
+      "outputId": "insurerPaysEur",
+      "evaluationDate": "2026-06-01",
+      "before": [
+        "384.99",
+        0
+      ],
+      "at": [
+        "385.00",
+        0
+      ],
+      "after": [
+        "385.01",
+        1
+      ],
+      "basis": "2026 mandatory €385.00 eigen risico ceiling: insurer begins reimbursing above €385.00"
+    }
+  }
+}

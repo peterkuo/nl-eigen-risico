@@ -1,0 +1,127 @@
+{
+  "appId": "nl-eigen-risico",
+  "defaultEvaluationDate": "2026-06-01",
+  "defaults": {
+    "ageYears": "30",
+    "voluntaryAddonEur": "0",
+    "eligibleCareCostsEur": "500.00",
+    "annualPremiumDiscountEur": "0.00"
+  },
+  "r230Probes": {
+    "amount": {
+      "digits": 2,
+      "decimal": ".",
+      "group": ",",
+      "allowGrouping": false,
+      "allowSpaceGrouping": false,
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "grouped": [
+        "1,500.00",
+        null
+      ],
+      "min": "0",
+      "max": "10000000",
+      "extra": [
+        ["0", 0],
+        ["200", 20000],
+        ["385.00", 38500],
+        ["885.50", 88550],
+        ["-1.00", null],
+        ["500.123", null]
+      ],
+      "basis": "NL-EUR-CARE: Strict non-negative EUR medical cost parser (0.00..100000.00, 2 decimal places / cents, ungrouped, unsigned)"
+    },
+    "fields": {
+      "ageYearsField": {
+        "field": "ageYears",
+        "outputId": "outOfPocketEur",
+        "evaluationDate": "2026-06-01",
+        "valid": ["12", 0],
+        "cases": [["", null], ["-1", null], ["121", null], ["17.5", null]],
+        "basis": "Insured age in full years (integer 0..120; < 18 exempt from eigen risico)"
+      },
+      "voluntaryAddonField": {
+        "field": "voluntaryAddonEur",
+        "outputId": "totalDeductibleCapEur",
+        "evaluationDate": "2026-06-01",
+        "valid": ["500", 88500],
+        "cases": [["", null], ["50", null], ["600", null], ["-100", null]],
+        "basis": "Voluntary extra deductible enum (0, 100, 200, 300, 400, 500 EUR)"
+      },
+      "eligibleCareCostsField": {
+        "field": "eligibleCareCostsEur",
+        "outputId": "outOfPocketEur",
+        "evaluationDate": "2026-06-01",
+        "valid": ["200.00", 20000],
+        "cases": [["", null], ["-1.00", null], ["100000.01", null], ["1,000.00", null], ["500.123", null]],
+        "basis": "Annual eligible basic-package care costs in EUR (0.00..100000.00, ungrouped, <=2dp)"
+      },
+      "annualPremiumDiscountField": {
+        "field": "annualPremiumDiscountEur",
+        "outputId": "netExtraRiskEur",
+        "evaluationDate": "2026-06-01",
+        "valid": ["0.00", 0],
+        "cases": [["", null], ["-1.00", null], ["5000.01", null], ["1,000.00", null], ["200.123", null]],
+        "basis": "Optional annual insurer premium discount in EUR (0.00..5000.00, ungrouped, <=2dp)"
+      }
+    },
+    "boundaries": {
+      "under18ExemptionCliff": {
+        "field": "ageYears",
+        "outputId": "totalDeductibleCapEur",
+        "evaluationDate": "2026-06-01",
+        "before": ["17", 0],
+        "at": ["18", 38500],
+        "after": ["19", 38500],
+        "basis": "Zvw age 18 threshold: age < 18 is fully exempt (€0 deductible cap); age >= 18 pays €385 mandatory deductible"
+      },
+      "mandatoryCapCliff": {
+        "field": "eligibleCareCostsEur",
+        "outputId": "insurerPaysEur",
+        "evaluationDate": "2026-06-01",
+        "before": ["384.99", 0],
+        "at": ["385.00", 0],
+        "after": ["385.01", 1],
+        "basis": "2026 mandatory €385.00 eigen risico ceiling: insurer begins reimbursing above €385.00"
+      }
+    }
+  },
+  "cases": [
+    ["O01", "Default: Adult 30, €0 voluntary, €500.00 care, €0 discount", {}, {"isMinor": false, "mandatoryDeductibleEur": 38500, "voluntaryDeductibleEur": 0, "totalDeductibleCapEur": 38500, "outOfPocketEur": 38500, "insurerPaysEur": 11500, "baselineOutOfPocketEur": 38500, "extraOutOfPocketEur": 0, "netExtraRiskEur": 0, "netAnnualSavingsEur": 0, "isVoluntaryActive": false, "isAlwaysAhead": false, "breakEvenCareEur": 0}, "Adult €385 cap: out-of-pocket €385.00, insurer pays €115.00"],
+    ["O02", "LAW-SPEC Case 1: Adult 30, €0 voluntary, €200.00 eligible care", {"eligibleCareCostsEur": "200.00"}, {"totalDeductibleCapEur": 38500, "outOfPocketEur": 20000, "insurerPaysEur": 0, "baselineOutOfPocketEur": 20000, "extraOutOfPocketEur": 0, "netExtraRiskEur": 0}, "€200 < €385 cap -> out-of-pocket €200.00, insurer €0.00"],
+    ["O03", "LAW-SPEC Case 2: Adult 30, €0 voluntary, €1,000.00 hospital care", {"eligibleCareCostsEur": "1000.00"}, {"totalDeductibleCapEur": 38500, "outOfPocketEur": 38500, "insurerPaysEur": 61500, "baselineOutOfPocketEur": 38500, "extraOutOfPocketEur": 0, "netExtraRiskEur": 0}, "Capped at €385.00; insurer pays €1000 - €385 = €615.00"],
+    ["O04", "LAW-SPEC Case 3: Adult 30, +€500 max voluntary (€885 cap), €1,500.00 care", {"voluntaryAddonEur": "500", "eligibleCareCostsEur": "1500.00"}, {"mandatoryDeductibleEur": 38500, "voluntaryDeductibleEur": 50000, "totalDeductibleCapEur": 88500, "outOfPocketEur": 88500, "insurerPaysEur": 61500, "extraOutOfPocketEur": 50000, "netExtraRiskEur": 50000, "netAnnualSavingsEur": -50000, "breakEvenCareEur": 38500}, "Max €885 cap; insurer pays €1500 - €885 = €615.00"],
+    ["O05", "LAW-SPEC Case 4: Child age 12, €0 voluntary, €1,000.00 hospital care", {"ageYears": "12", "eligibleCareCostsEur": "1000.00"}, {"isMinor": true, "mandatoryDeductibleEur": 0, "voluntaryDeductibleEur": 0, "totalDeductibleCapEur": 0, "outOfPocketEur": 0, "insurerPaysEur": 100000, "netExtraRiskEur": 0}, "Under-18 Zvw exemption -> €0.00 deductible, insurer pays €1,000.00"],
+    ["O06", "LAW-SPEC Case 5: Adult 30, +€500 voluntary, €0 GP-only care, €200/yr discount", {"voluntaryAddonEur": "500", "eligibleCareCostsEur": "0.00", "annualPremiumDiscountEur": "200.00"}, {"totalDeductibleCapEur": 88500, "outOfPocketEur": 0, "insurerPaysEur": 0, "netExtraRiskEur": 30000, "netAnnualSavingsEur": 20000, "isVoluntaryActive": true, "isAlwaysAhead": false, "breakEvenCareEur": 58500}, "GP-only €0 eligible care -> €0 out-of-pocket, max extra exposure €500 - €200 = €300, break-even €585"],
+    ["O07", "AGE CLIFF: Minor age 17 with +€500 voluntary & €200 discount, €1,000 care -> fully exempt", {"ageYears": "17", "voluntaryAddonEur": "500", "eligibleCareCostsEur": "1000.00", "annualPremiumDiscountEur": "200.00"}, {"isMinor": true, "mandatoryDeductibleEur": 0, "voluntaryDeductibleEur": 0, "totalDeductibleCapEur": 0, "outOfPocketEur": 0, "insurerPaysEur": 100000, "netExtraRiskEur": 0, "netAnnualSavingsEur": 0, "breakEvenCareEur": 0}, "Age 17 < 18 -> €0 mandatory and €0 voluntary, insurer pays full €1,000"],
+    ["O08", "AGE CLIFF: Adult age 18 exact, €0 voluntary, €1,000 care -> €385 mandatory applies", {"ageYears": "18", "eligibleCareCostsEur": "1000.00"}, {"isMinor": false, "mandatoryDeductibleEur": 38500, "totalDeductibleCapEur": 38500, "outOfPocketEur": 38500, "insurerPaysEur": 61500}, "Age 18 >= 18 -> €385 mandatory cap applies"],
+    ["O09", "AGE 0 newborn: €2,500.00 hospital care -> €0 exempt", {"ageYears": "0", "eligibleCareCostsEur": "2500.00"}, {"isMinor": true, "totalDeductibleCapEur": 0, "outOfPocketEur": 0, "insurerPaysEur": 250000}, "Newborn age 0 exempt under Zvw"],
+    ["O10", "AGE 120 max boundary: €0 voluntary, €500 care -> €385 cap", {"ageYears": "120", "eligibleCareCostsEur": "500.00"}, {"isMinor": false, "totalDeductibleCapEur": 38500, "outOfPocketEur": 38500, "insurerPaysEur": 11500}, "Max age 120 adult -> €385 cap"],
+    ["O11", "TIER +€100: Adult, €485 cap, €600 care, €40 discount", {"voluntaryAddonEur": "100", "eligibleCareCostsEur": "600.00", "annualPremiumDiscountEur": "40.00"}, {"voluntaryDeductibleEur": 10000, "totalDeductibleCapEur": 48500, "outOfPocketEur": 48500, "insurerPaysEur": 11500, "extraOutOfPocketEur": 10000, "netExtraRiskEur": 6000, "netAnnualSavingsEur": -6000, "breakEvenCareEur": 42500}, "+€100 tier -> €485 cap, break-even €425, net -€60 at €600 care"],
+    ["O12", "TIER +€200: Adult, €585 cap, €600 care, €80 discount", {"voluntaryAddonEur": "200", "eligibleCareCostsEur": "600.00", "annualPremiumDiscountEur": "80.00"}, {"voluntaryDeductibleEur": 20000, "totalDeductibleCapEur": 58500, "outOfPocketEur": 58500, "insurerPaysEur": 1500, "extraOutOfPocketEur": 20000, "netExtraRiskEur": 12000, "netAnnualSavingsEur": -12000, "breakEvenCareEur": 46500}, "+€200 tier -> €585 cap, break-even €465, net -€120 at €600 care"],
+    ["O13", "TIER +€300: Adult, €685 cap, €600 care, €120 discount", {"voluntaryAddonEur": "300", "eligibleCareCostsEur": "600.00", "annualPremiumDiscountEur": "120.00"}, {"voluntaryDeductibleEur": 30000, "totalDeductibleCapEur": 68500, "outOfPocketEur": 60000, "insurerPaysEur": 0, "extraOutOfPocketEur": 21500, "netExtraRiskEur": 18000, "netAnnualSavingsEur": -9500, "breakEvenCareEur": 50500}, "+€300 tier -> €685 cap, €600 care below cap, extra €215 vs €120 discount -> -€95"],
+    ["O14", "TIER +€400: Adult, €785 cap, €800 care, €160 discount", {"voluntaryAddonEur": "400", "eligibleCareCostsEur": "800.00", "annualPremiumDiscountEur": "160.00"}, {"voluntaryDeductibleEur": 40000, "totalDeductibleCapEur": 78500, "outOfPocketEur": 78500, "insurerPaysEur": 1500, "extraOutOfPocketEur": 40000, "netExtraRiskEur": 24000, "netAnnualSavingsEur": -24000, "breakEvenCareEur": 54500}, "+€400 tier -> €785 cap, break-even €545, net -€240 at €800 care"],
+    ["O15", "TIER +€500: Adult, €885 cap, €900 care, €216 discount", {"voluntaryAddonEur": "500", "eligibleCareCostsEur": "900.00", "annualPremiumDiscountEur": "216.00"}, {"voluntaryDeductibleEur": 50000, "totalDeductibleCapEur": 88500, "outOfPocketEur": 88500, "insurerPaysEur": 1500, "extraOutOfPocketEur": 50000, "netExtraRiskEur": 28400, "netAnnualSavingsEur": -28400, "breakEvenCareEur": 60100}, "+€500 tier -> €885 cap, break-even €601, net -€284 at €900 care"],
+    ["O16", "CAP CLIFF BELOW: €384.99 care, €0 voluntary -> insurer pays €0.00", {"eligibleCareCostsEur": "384.99"}, {"outOfPocketEur": 38499, "insurerPaysEur": 0}, "1 cent below €385 mandatory cap"],
+    ["O17", "CAP CLIFF EXACT: €385.00 care, €0 voluntary -> insurer pays €0.00", {"eligibleCareCostsEur": "385.00"}, {"outOfPocketEur": 38500, "insurerPaysEur": 0}, "Exact €385 mandatory cap"],
+    ["O18", "CAP CLIFF ABOVE: €385.01 care, €0 voluntary -> insurer pays €0.01", {"eligibleCareCostsEur": "385.01"}, {"outOfPocketEur": 38500, "insurerPaysEur": 1}, "1 cent above €385 mandatory cap -> insurer pays €0.01"],
+    ["O19", "MAX CAP CLIFF BELOW: €884.99 care, +€500 voluntary -> insurer pays €0.00", {"voluntaryAddonEur": "500", "eligibleCareCostsEur": "884.99"}, {"totalDeductibleCapEur": 88500, "outOfPocketEur": 88499, "insurerPaysEur": 0}, "1 cent below €885 max cap"],
+    ["O20", "MAX CAP CLIFF EXACT: €885.00 care, +€500 voluntary -> insurer pays €0.00", {"voluntaryAddonEur": "500", "eligibleCareCostsEur": "885.00"}, {"totalDeductibleCapEur": 88500, "outOfPocketEur": 88500, "insurerPaysEur": 0}, "Exact €885 max cap"],
+    ["O21", "MAX CAP CLIFF ABOVE: €885.01 care, +€500 voluntary -> insurer pays €0.01", {"voluntaryAddonEur": "500", "eligibleCareCostsEur": "885.01"}, {"totalDeductibleCapEur": 88500, "outOfPocketEur": 88500, "insurerPaysEur": 1}, "1 cent above €885 max cap -> insurer pays €0.01"],
+    ["O22", "BREAK-EVEN EXACT: +€500 voluntary, €200 discount, €585.00 care -> net €0.00", {"voluntaryAddonEur": "500", "eligibleCareCostsEur": "585.00", "annualPremiumDiscountEur": "200.00"}, {"outOfPocketEur": 58500, "baselineOutOfPocketEur": 38500, "extraOutOfPocketEur": 20000, "netAnnualSavingsEur": 0, "breakEvenCareEur": 58500}, "Exact break-even at €585.00 -> net savings €0.00"],
+    ["O23", "BREAK-EVEN BELOW: +€500 voluntary, €200 discount, €584.99 care -> saves +€0.01", {"voluntaryAddonEur": "500", "eligibleCareCostsEur": "584.99", "annualPremiumDiscountEur": "200.00"}, {"outOfPocketEur": 58499, "extraOutOfPocketEur": 19999, "netAnnualSavingsEur": 1, "breakEvenCareEur": 58500}, "1 cent below break-even -> saves €0.01"],
+    ["O24", "BREAK-EVEN ABOVE: +€500 voluntary, €200 discount, €585.01 care -> loses -€0.01", {"voluntaryAddonEur": "500", "eligibleCareCostsEur": "585.01", "annualPremiumDiscountEur": "200.00"}, {"outOfPocketEur": 58501, "extraOutOfPocketEur": 20001, "netAnnualSavingsEur": -1, "breakEvenCareEur": 58500}, "1 cent above break-even -> loses €0.01"],
+    ["O25", "DISCOUNT EQUALS VOLUNTARY: +€200 voluntary, €200 discount, €1,000 care -> always ahead", {"voluntaryAddonEur": "200", "eligibleCareCostsEur": "1000.00", "annualPremiumDiscountEur": "200.00"}, {"totalDeductibleCapEur": 58500, "outOfPocketEur": 58500, "netExtraRiskEur": 0, "netAnnualSavingsEur": 0, "isAlwaysAhead": true, "breakEvenCareEur": 0}, "Discount equals voluntary add-on -> zero downside, always ahead"],
+    ["O26", "DISCOUNT EXCEEDS VOLUNTARY: +€100 voluntary, €150 discount, €1,000 care -> saves +€50", {"voluntaryAddonEur": "100", "eligibleCareCostsEur": "1000.00", "annualPremiumDiscountEur": "150.00"}, {"totalDeductibleCapEur": 48500, "outOfPocketEur": 48500, "netExtraRiskEur": 0, "netAnnualSavingsEur": 5000, "isAlwaysAhead": true, "breakEvenCareEur": 0}, "Discount exceeds voluntary add-on -> always ahead by +€50 at cap"],
+    ["O27", "ZERO CARE & ZERO VOLUNTARY: €0 care, €0 voluntary, €0 discount", {"eligibleCareCostsEur": "0.00"}, {"outOfPocketEur": 0, "insurerPaysEur": 0, "netExtraRiskEur": 0, "netAnnualSavingsEur": 0}, "Zero care -> €0 out-of-pocket"],
+    ["O28", "ZERO VOLUNTARY IGNORES DISCOUNT: €0 voluntary, €200 discount entered, €500 care", {"voluntaryAddonEur": "0", "eligibleCareCostsEur": "500.00", "annualPremiumDiscountEur": "200.00"}, {"voluntaryDeductibleEur": 0, "totalDeductibleCapEur": 38500, "outOfPocketEur": 38500, "insurerPaysEur": 11500, "netExtraRiskEur": 0, "netAnnualSavingsEur": 0, "isVoluntaryActive": false, "isAlwaysAhead": false, "breakEvenCareEur": 0}, "No voluntary add-on selected -> premium discount does not apply"],
+    ["O29", "DECIMAL CENTS CHECK: +€300 voluntary, €450.75 care, €115.25 discount", {"voluntaryAddonEur": "300", "eligibleCareCostsEur": "450.75", "annualPremiumDiscountEur": "115.25"}, {"totalDeductibleCapEur": 68500, "outOfPocketEur": 45075, "insurerPaysEur": 0, "baselineOutOfPocketEur": 38500, "extraOutOfPocketEur": 6575, "netExtraRiskEur": 18475, "netAnnualSavingsEur": 4950, "breakEvenCareEur": 50025}, "Exact cent math: extra €65.75, net risk €184.75, net savings +€49.50, break-even €500.25"],
+    ["O30", "CARE BELOW MANDATORY WITH VOLUNTARY: +€500 voluntary, €250 care, €216 discount", {"voluntaryAddonEur": "500", "eligibleCareCostsEur": "250.00", "annualPremiumDiscountEur": "216.00"}, {"outOfPocketEur": 25000, "insurerPaysEur": 0, "baselineOutOfPocketEur": 25000, "extraOutOfPocketEur": 0, "netAnnualSavingsEur": 21600, "breakEvenCareEur": 60100}, "Care <= €385 -> zero extra deductible paid, keeps full €216 discount"],
+    ["O31", "MAJOR HOSPITALIZATION: €25,000.00 care, €0 voluntary -> insurer pays €24,615.00", {"eligibleCareCostsEur": "25000.00"}, {"outOfPocketEur": 38500, "insurerPaysEur": 2461500}, "High hospital bill capped at €385.00 out-of-pocket"],
+    ["O32", "MAX BOUNDARY: €100,000.00 care, +€500 voluntary, €5,000.00 discount", {"voluntaryAddonEur": "500", "eligibleCareCostsEur": "100000.00", "annualPremiumDiscountEur": "5000.00"}, {"totalDeductibleCapEur": 88500, "outOfPocketEur": 88500, "insurerPaysEur": 9911500, "netExtraRiskEur": 0, "netAnnualSavingsEur": 450000, "isAlwaysAhead": true}, "Max input boundary: €885 cap, insurer pays €99,115.00"],
+    ["O33", "WINDOW START 2026-01-01: Default Adult 30, €0 voluntary, €500 care", {}, {"outOfPocketEur": 38500, "insurerPaysEur": 11500}, "2026 Zvw window start active", "2026-01-01", "boundary"],
+    ["O34", "WINDOW END 2026-12-31: Default Adult 30, €0 voluntary, €500 care", {}, {"outOfPocketEur": 38500, "insurerPaysEur": 11500}, "2026 Zvw window end active", "2026-12-31", "boundary"]
+  ]
+}

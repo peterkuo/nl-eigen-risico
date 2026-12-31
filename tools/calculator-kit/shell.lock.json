@@ -1,0 +1,14 @@
+{
+  "shellVersion": "1.1.0-shell",
+  "slug": "nl-eigen-risico",
+  "defaultLang": "nl",
+  "accent": "#c2410c",
+  "accentSoft": "#fff7ed",
+  "hashes": {
+    "calc-shell.js": "b0179bcbbbf1a5904df55312889423a5b1330aedc36fe9255d317654d29b877f",
+    "sw.js": "8c17d54fceefe228c4f4441c4182a8a62b007b3bd6bc2ffb7ac392aaba7ad95e",
+    "site.js": "ad06254b19b5ebb3084dc7ca8c5c009e246c9c78896159ff2c70a826c9310736",
+    "download.js": "926971981a46e0fc8310db746adf4a39e58d15969cda267fb26e0b88d7d7f21c",
+    "style.css": "bf31b8cd5215eb910b5df20788e790e5ddafb2fcb02f2979db97b4fe51481658"
+  }
+}
