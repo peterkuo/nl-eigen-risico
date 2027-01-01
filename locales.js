@@ -95,7 +95,8 @@ const messages = {
     clearCorruptOnly: 'Alleen opslag wissen',
     resetInputsToo: 'Wissen en invoer resetten',
     clearFailedNotice: 'Kan browseropslag niet wissen.',
-    retryClear: 'Opnieuw proberen'
+    retryClear: 'Opnieuw proberen',
+    shareApp: "Deel deze app"
   },
   en: {
     title: 'Netherlands 2026 Health Deductible (Eigen Risico)',
@@ -191,7 +192,8 @@ const messages = {
     clearCorruptOnly: 'Clear storage only',
     resetInputsToo: 'Clear & reset inputs',
     clearFailedNotice: 'Unable to clear browser storage.',
-    retryClear: 'Retry'
+    retryClear: 'Retry',
+    shareApp: "Share this app"
   },
   'zh-TW': {
     title: '荷蘭 2026 健保自付額（Eigen Risico）損益試算',
@@ -287,7 +289,8 @@ const messages = {
     clearCorruptOnly: '僅清除儲存資料',
     resetInputsToo: '清除並重設欄位',
     clearFailedNotice: '無法清除瀏覽器儲存資料。',
-    retryClear: '重試'
+    retryClear: '重試',
+    shareApp: "分享這個 App"
   }
 };
 
